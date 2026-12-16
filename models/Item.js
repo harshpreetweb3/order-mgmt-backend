@@ -18,6 +18,11 @@ const itemSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    unit: {
+      type: String,
+      trim: true,
+      default: 'Pcs',
+    },
     brandId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Brand',

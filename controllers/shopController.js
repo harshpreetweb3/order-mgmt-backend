@@ -41,7 +41,7 @@ const getShopById = async (req, res) => {
 // @route   POST /api/shops
 // @access  Private (Salesman, Distributor, Admin)
 const createShop = async (req, res) => {
-  const { name, ownerName, phone, address } = req.body;
+  const { name, ownerName, phone, address, gstNumber } = req.body;
 
   if (!name || !name.trim()) {
     return res.status(400).json({ message: 'Shop name is required' });
@@ -59,6 +59,7 @@ const createShop = async (req, res) => {
     ownerName: ownerName ? ownerName.trim() : '',
     phone: phone ? phone.trim() : '',
     address: address ? address.trim() : '',
+    gstNumber: gstNumber ? gstNumber.trim().toUpperCase() : '',
     distributor: distributorId,
     createdBy: req.user._id,
     active: true,
@@ -80,12 +81,13 @@ const updateShop = async (req, res) => {
     return res.status(404).json({ message: 'Shop not found' });
   }
 
-  const { name, ownerName, phone, address, active } = req.body;
+  const { name, ownerName, phone, address, gstNumber, active } = req.body;
 
   if (name) shop.name = name.trim();
   if (ownerName !== undefined) shop.ownerName = ownerName.trim();
   if (phone !== undefined) shop.phone = phone.trim();
   if (address !== undefined) shop.address = address.trim();
+  if (gstNumber !== undefined) shop.gstNumber = gstNumber.trim().toUpperCase();
   if (active !== undefined) shop.active = active;
 
   await shop.save();

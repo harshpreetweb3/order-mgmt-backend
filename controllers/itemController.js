@@ -80,7 +80,7 @@ const getItemById = async (req, res) => {
 // @route   POST /api/items
 // @access  Private (Admin)
 const createItem = async (req, res) => {
-  const { itemName, price, sku, brandId, active } = req.body;
+  const { itemName, price, sku, unit, brandId, active } = req.body;
 
   if (!itemName || price === undefined) {
     return res.status(400).json({ message: 'Item name and price are required' });
@@ -95,6 +95,7 @@ const createItem = async (req, res) => {
     itemName: itemName.trim(),
     price: Number(price),
     sku: sku ? sku.trim() : '',
+    unit: unit && unit.trim() ? unit.trim() : 'Pcs',
     brandId: brandId || null,
     active: active !== undefined ? active : true,
   });
@@ -113,11 +114,12 @@ const updateItem = async (req, res) => {
     return res.status(404).json({ message: 'Item not found' });
   }
 
-  const { itemName, price, sku, brandId, active } = req.body;
+  const { itemName, price, sku, unit, brandId, active } = req.body;
 
   if (itemName) item.itemName = itemName.trim();
   if (price !== undefined) item.price = Number(price);
   if (sku !== undefined) item.sku = sku.trim();
+  if (unit !== undefined) item.unit = unit.trim() || 'Pcs';
   if (brandId !== undefined) item.brandId = brandId || null;
   if (active !== undefined) item.active = active;
 

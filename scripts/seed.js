@@ -45,6 +45,18 @@ const seedData = async () => {
           console.log(`   Assigned username '${candidate}' to ${u.email} (${u.name})`);
         }
       }
+      // Strip legacy ORD- prefix from existing orders
+      const legacyOrders = await Order.find({ orderNumber: /^ORD-/ });
+      if (legacyOrders.length > 0) {
+        console.log(`🔄 Removing ORD- prefix from ${legacyOrders.length} existing order(s)...`);
+        for (const ord of legacyOrders) {
+          const stripped = ord.orderNumber.replace(/^ORD-/, '');
+          const exists = await Order.exists({ orderNumber: stripped, _id: { $ne: ord._id } });
+          if (!exists) {
+            await Order.updateOne({ _id: ord._id }, { $set: { orderNumber: stripped } });
+          }
+        }
+      }
       console.log('🌱 Database already contains data. Seed check completed.');
       return;
     }
@@ -114,7 +126,7 @@ const seedData = async () => {
     // 7. Create Sample Orders
     // Order 1: Salesman -> Distributor (Pending)
     const order1 = await Order.create({
-      orderNumber: `ORD-${dateStr}-0001`,
+      orderNumber: `${dateStr}-0001`,
       createdBy: salesman._id,
       createdByRole: 'Salesman',
       orderTo: distributor._id,
@@ -143,7 +155,7 @@ const seedData = async () => {
 
     // Order 2: Distributor -> Super Stockist (Delivered)
     const order2 = await Order.create({
-      orderNumber: `ORD-${dateStr}-0002`,
+      orderNumber: `${dateStr}-0002`,
       createdBy: distributor._id,
       createdByRole: 'Distributor',
       orderTo: superStockist._id,

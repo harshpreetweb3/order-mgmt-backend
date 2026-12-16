@@ -22,6 +22,12 @@ const shopSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    gstNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
     distributor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

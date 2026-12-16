@@ -9,6 +9,7 @@ const populateOrderFields = (query) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role');
 };
 

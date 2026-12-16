@@ -10,6 +10,11 @@ const orderItemSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  unit: {
+    type: String,
+    trim: true,
+    default: '',
+  },
   quantity: {
     type: Number,
     required: true,
@@ -26,6 +31,13 @@ const orderItemSchema = new mongoose.Schema({
     min: 0,
   },
 });
+
+const stripOrderPrefix = (_doc, ret) => {
+  if (typeof ret.orderNumber === 'string') {
+    ret.orderNumber = ret.orderNumber.replace(/^ORD-/, '');
+  }
+  return ret;
+};
 
 const orderSchema = new mongoose.Schema(
   {
@@ -117,6 +129,8 @@ const orderSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: { transform: stripOrderPrefix },
+    toObject: { transform: stripOrderPrefix },
   }
 );
 

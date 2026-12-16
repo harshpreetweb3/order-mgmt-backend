@@ -28,7 +28,7 @@ const generateOrderNumber = async () => {
   );
 
   const seqFormatted = String(counter.seq).padStart(4, '0');
-  return `ORD-${dateStr}-${seqFormatted}`;
+  return `${dateStr}-${seqFormatted}`;
 };
 
 // @desc    Create new order
@@ -117,13 +117,16 @@ const createOrder = async (req, res) => {
     const quantity = Number(itemInput.quantity) || 1;
     let price = calculateRolePrice(dbItem.price, req.user.role);
 
-    // If salesman role and brand allows salesman price edit, allow custom price
+    // If salesman role and brand allows salesman price edit, allow upward-only custom price
     const brandAllowsPriceEdit = Boolean(dbItem.brandId && dbItem.brandId.allowSalesmanPriceEdit);
     if (req.user.role === 'Salesman' && brandAllowsPriceEdit && itemInput.price !== undefined && itemInput.price !== null && itemInput.price !== '') {
       const customPrice = Number(itemInput.price);
-      if (!isNaN(customPrice) && customPrice >= 0) {
-        price = Math.round(customPrice * 100) / 100;
+      if (isNaN(customPrice) || customPrice < price) {
+        return res.status(400).json({
+          message: `Rate for '${dbItem.itemName}' cannot be less than ${price}. Rate can only be increased.`,
+        });
       }
+      price = Math.round(customPrice * 100) / 100;
     }
 
     const total = Math.round(quantity * price * 100) / 100;
@@ -132,6 +135,7 @@ const createOrder = async (req, res) => {
     populatedProducts.push({
       itemId: dbItem._id,
       itemName: dbItem.itemName,
+      unit: dbItem.unit || 'Pcs',
       quantity,
       price,
       total,
@@ -161,7 +165,7 @@ const createOrder = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address');
+    .populate('shopId', 'name ownerName phone address gstNumber');
 
   res.status(201).json(fullOrder);
 };
@@ -244,7 +248,7 @@ const getOrders = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role')
     .sort({ createdAt: -1 });
 
@@ -275,7 +279,7 @@ const getOrderById = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role');
 
   if (!order) {
@@ -343,7 +347,15 @@ const updateOrder = async (req, res) => {
 
       const brandAllowsPriceEdit = Boolean(dbItem.brandId && dbItem.brandId.allowSalesmanPriceEdit);
       const isSalesmanOrder = req.user.role === 'Salesman' || order.createdByRole === 'Salesman';
-      if (isSalesmanOrder && brandAllowsPriceEdit && itemInput.price !== undefined && itemInput.price !== null && itemInput.price !== '') {
+      if (req.user.role === 'Salesman' && brandAllowsPriceEdit && itemInput.price !== undefined && itemInput.price !== null && itemInput.price !== '') {
+        const customPrice = Number(itemInput.price);
+        if (isNaN(customPrice) || customPrice < price) {
+          return res.status(400).json({
+            message: `Rate for '${dbItem.itemName}' cannot be less than ${price}. Rate can only be increased.`,
+          });
+        }
+        price = Math.round(customPrice * 100) / 100;
+      } else if (isSalesmanOrder && brandAllowsPriceEdit && itemInput.price !== undefined && itemInput.price !== null && itemInput.price !== '') {
         const customPrice = Number(itemInput.price);
         if (!isNaN(customPrice) && customPrice >= 0) {
           price = Math.round(customPrice * 100) / 100;
@@ -361,6 +373,7 @@ const updateOrder = async (req, res) => {
       populatedProducts.push({
         itemId: dbItem._id,
         itemName: dbItem.itemName,
+        unit: dbItem.unit || 'Pcs',
         quantity,
         price,
         total,
@@ -379,7 +392,7 @@ const updateOrder = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role');
 
   res.json(fullOrder);
@@ -436,6 +449,7 @@ const updateDeliveryStatus = async (req, res) => {
       updatedProducts.push({
         itemId: itemInput.itemId,
         itemName: existingProd ? existingProd.itemName : itemInput.itemName,
+        unit: existingProd ? existingProd.unit : (itemInput.unit || ''),
         quantity,
         price,
         total,
@@ -459,7 +473,7 @@ const updateDeliveryStatus = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role');
 
   res.json(updatedOrder);
@@ -538,7 +552,7 @@ const cancelOrder = async (req, res) => {
     .populate('salesman', 'name email')
     .populate('distributor', 'name email')
     .populate('superStockist', 'name email')
-    .populate('shopId', 'name ownerName phone address')
+    .populate('shopId', 'name ownerName phone address gstNumber')
     .populate('cancelledBy', 'name email role');
 
   res.json(fullOrder);
